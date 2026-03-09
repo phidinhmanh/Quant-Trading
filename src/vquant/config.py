@@ -33,7 +33,7 @@ class Settings(BaseSettings):
 
     # ─── Extraction ───────────────────────────────────────
     history_years: int = 5
-    api_delay_seconds: float = 1.0
+    api_delay_seconds: float = 3.5
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -60,12 +60,36 @@ class Settings(BaseSettings):
 
 # VN30 component stocks (as of 2026)
 VN30_SYMBOLS: list[str] = [
-    "ACB", "BCM", "BID", "BVH", "CTG",
-    "FPT", "GAS", "GVR", "HDB", "HPG",
-    "MBB", "MSN", "MWG", "PLX", "POW",
-    "SAB", "SHB", "SSB", "SSI", "STB",
-    "TCB", "TPB", "VCB", "VHM", "VIB",
-    "VIC", "VJC", "VNM", "VPB", "VRE",
+    "ACB",
+    "BCM",
+    "BID",
+    "BVH",
+    "CTG",
+    "FPT",
+    "GAS",
+    "GVR",
+    "HDB",
+    "HPG",
+    "MBB",
+    "MSN",
+    "MWG",
+    "PLX",
+    "POW",
+    "SAB",
+    "SHB",
+    "SSB",
+    "SSI",
+    "STB",
+    "TCB",
+    "TPB",
+    "VCB",
+    "VHM",
+    "VIB",
+    "VIC",
+    "VJC",
+    "VNM",
+    "VPB",
+    "VRE",
 ]
 
 settings = Settings()
