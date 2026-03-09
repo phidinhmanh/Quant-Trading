@@ -131,7 +131,15 @@ def transform_symbol(symbol: str) -> bool:
         )
         raw_df = _generate_mock_ohlcv(symbol)
 
-    # 2. Ensure symbol column exists
+    # 2. Normalize column names (Bronze uses 'time'/'ticker' from vnstock)
+    rename_map = {}
+    if "time" in raw_df.columns and "date" not in raw_df.columns:
+        rename_map["time"] = "date"
+    if "ticker" in raw_df.columns and "symbol" not in raw_df.columns:
+        rename_map["ticker"] = "symbol"
+    if rename_map:
+        raw_df = raw_df.rename(rename_map)
+
     if "symbol" not in raw_df.columns:
         raw_df = raw_df.with_columns(pl.lit(symbol).alias("symbol"))
 
