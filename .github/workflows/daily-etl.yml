@@ -1,0 +1,67 @@
+name: Daily ETL Pipeline
+
+on:
+  schedule:
+    # 08:00 UTC = 15:00 ICT (VN time), Monday through Friday
+    # Stock market closes at 15:00 ICT.
+    - cron: '0 8 * * 1-5'
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    
+    # Optional: configure concurrency to prevent overlapping runs
+    concurrency:
+      group: etl-pipeline
+      cancel-in-progress: true
+
+    services:
+      # PostgreSQL service for Silver/Gold data loading
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vquant
+          POSTGRES_PASSWORD: vquant_secret
+          POSTGRES_DB: vquant_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv (Python package manager)
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          # Note: uv will automatically read .python-version if present
+          python-version: "3.12" 
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Setup environment variables
+        run: |
+          echo "POSTGRES_HOST=localhost" >> $GITHUB_ENV
+          echo "POSTGRES_PORT=5432" >> $GITHUB_ENV
+          echo "POSTGRES_USER=vquant" >> $GITHUB_ENV
+          echo "POSTGRES_PASSWORD=vquant_secret" >> $GITHUB_ENV
+          echo "POSTGRES_DB=vquant_db" >> $GITHUB_ENV
+
+      - name: Run E2E Pipeline
+        run: uv run python scripts/run_pipeline.py
+
+      - name: Upload Artifacts (Bronze/Silver Parquet files)
+        uses: actions/upload-artifact@v4
+        # Even if the pipeline fails, upload what we got
+        if: always() 
+        with:
+          name: vquant-data-${{ github.run_id }}
+          path: data/
+          retention-days: 7
