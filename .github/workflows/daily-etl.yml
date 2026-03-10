@@ -16,22 +16,6 @@ jobs:
       group: etl-pipeline
       cancel-in-progress: true
 
-    services:
-      # PostgreSQL service for Silver/Gold data loading
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: vquant
-          POSTGRES_PASSWORD: vquant_secret
-          POSTGRES_DB: vquant_db
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,13 +30,24 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Setup environment variables
+      - name: Cache Managed Data (Parquet)
+        id: data-cache
+        uses: actions/cache@v4
+        with:
+          path: data/
+          key: ${{ runner.os }}-vquant-data-${{ hashFiles('scripts/01_extract.py') }}
+          restore-keys: |
+            ${{ runner.os }}-vquant-data-
+
+
+      - name: Setup environment variables (Supabase Cloud)
         run: |
-          echo "POSTGRES_HOST=localhost" >> $GITHUB_ENV
+          echo "POSTGRES_HOST=${{ secrets.SUPABASE_HOST }}" >> $GITHUB_ENV
           echo "POSTGRES_PORT=5432" >> $GITHUB_ENV
-          echo "POSTGRES_USER=vquant" >> $GITHUB_ENV
-          echo "POSTGRES_PASSWORD=vquant_secret" >> $GITHUB_ENV
-          echo "POSTGRES_DB=vquant_db" >> $GITHUB_ENV
+          echo "POSTGRES_USER=postgres" >> $GITHUB_ENV
+          echo "POSTGRES_PASSWORD=${{ secrets.SUPABASE_PASSWORD }}" >> $GITHUB_ENV
+          echo "POSTGRES_DB=postgres" >> $GITHUB_ENV
+
 
       - name: Run E2E Pipeline
         run: uv run python scripts/run_pipeline.py
